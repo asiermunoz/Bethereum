@@ -2,9 +2,22 @@ services:
   anvil-node:
     image: ghcr.io/foundry-rs/foundry:v1.5.1
     entrypoint: ["anvil"]
-    command: ["--host", "0.0.0.0", "--chain-id", "31337"]
+    command:
+      [
+        "--host",
+        "0.0.0.0",
+        "--chain-id",
+        "31337",
+        "--state",
+        "/state/anvil-state.json",
+        "--state-interval",
+        "5",
+        "--preserve-historical-states",
+      ]
     ports:
       - "127.0.0.1:8545:8545"
+    volumes:
+      - ./data/anvil:/state
     healthcheck:
       test: ["CMD-SHELL", "test \"$$(cast chain-id --rpc-url http://127.0.0.1:8545)\" = 31337"]
       interval: 2s
@@ -21,7 +34,7 @@ services:
     environment:
       ANVIL_RPC_URL: http://anvil-node:8545
     volumes:
-      - shared-artifacts:/deployment
+      - ./data/deployment:/deployment
 
   frontend-dapp:
     build:
@@ -33,7 +46,7 @@ services:
     ports:
       - "127.0.0.1:3000:80"
     volumes:
-      - shared-artifacts:/usr/share/nginx/html/deployment:ro
+      - ./data/deployment:/usr/share/nginx/html/deployment:ro
 
   otterscan:
     image: otterscan/otterscan:v2.11.0
@@ -44,6 +57,3 @@ services:
       OTTERSCAN_CONFIG: '{"erigonURL":"http://127.0.0.1:8545","experimental":false}'
     ports:
       - "127.0.0.1:5100:80"
-
-volumes:
-  shared-artifacts:

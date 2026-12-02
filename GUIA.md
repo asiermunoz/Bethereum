@@ -146,16 +146,21 @@ Abre `http://127.0.0.1:3000` en el navegador y sigue esta secuencia para verific
 
 ---
 
-## 6. Reinicio limpio y solución de problemas
+## 6. Persistencia, reinicio limpio y solución de problemas
 
-### Reiniciar la blockchain desde cero
+### Persistencia en el repositorio (`data/`)
+`compose.yaml` monta dos carpetas locales del repositorio para que el estado se conserve al hacer `docker compose down` / `docker compose up` o al compartirlo por Git:
+- `data/anvil/anvil-state.json`: estado de la blockchain local (bloques, eventos, apuestas, saldos y *nonces*), guardado cada 5 segundos y al detener `anvil-node`.
+- `data/deployment/deployment.json`: dirección del contrato desplegado y su ABI.
+
+### Reiniciar la blockchain desde cero (opcional)
 ```bash
 docker compose down
+rm -f data/anvil/anvil-state.json data/deployment/deployment.json
 docker compose up -d --build
 ```
 
-### Error de *nonce* en MetaMask tras reiniciar Docker
-Cuando ejecutas `docker compose down`, Anvil vuelve al bloque `0` y el *nonce* on-chain de tus cuentas se reinicia, pero MetaMask conserva en caché el *nonce* anterior. Para solucionarlo:
-1. Abre MetaMask → **Configuración → Avanzado**.
-2. Pulsa **Borrar datos de actividad y nonce** (*Clear activity tab data*).
-3. Recarga `http://127.0.0.1:3000`.
+### Error de *nonce* en MetaMask tras un reinicio limpio
+Si borras `data/anvil/anvil-state.json` y reinicias desde el bloque `0`, el *nonce* on-chain de tus cuentas vuelve a `0` mientras MetaMask conserva en caché el *nonce* anterior. Para solucionarlo:
+1. Abre MetaMask → asegúrate de tener seleccionada tu red local → `⋮` → **Configuración → Avanzado → Borrar datos de pestaña de actividad** (o elimina y vuelve a agregar la red `Ethereum Local` en **Configuración → Redes**).
+2. Recarga `http://127.0.0.1:3000`.

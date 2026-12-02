@@ -11,7 +11,7 @@ docker compose up -d --build
 - [Otterscan](http://127.0.0.1:5100)
 - RPC de Anvil en `http://127.0.0.1:8545` con Chain ID `31337`
 
-El desplegador termina después de publicar la dirección y la ABI del contrato base. Para reiniciar la demo desde una cadena limpia, ejecuta `docker compose down` y vuelve a levantar el conjunto.
+El desplegador publica la dirección y la ABI del contrato en `data/deployment/deployment.json` y `anvil-node` persiste el estado de la cadena en `data/anvil/anvil-state.json`. Si detienes y vuelves a levantar con `docker compose down` y `docker compose up -d`, el proyecto retoma exactamente donde se quedó. Para reiniciar desde cero en una cadena limpia, ejecuta `docker compose down`, elimina `data/anvil/anvil-state.json` y `data/deployment/deployment.json`, y vuelve a levantar el conjunto.
 
 ## Documentación
 

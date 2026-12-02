@@ -1,0 +1,656 @@
+{
+  "chainId": 31337,
+  "address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "abi": [
+    {
+      "inputs": [],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "ApuestaPerdedora",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "DescripcionVacia",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "enum SistemaApuestas.EstadoEvento",
+          "name": "estadoActual",
+          "type": "uint8"
+        }
+      ],
+      "name": "EstadoInvalido",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idEvento",
+          "type": "uint256"
+        }
+      ],
+      "name": "EventoInexistente",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "FechaLimiteInvalida",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "MontoCero",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NoEsResolvible",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint8",
+          "name": "opcion",
+          "type": "uint8"
+        }
+      ],
+      "name": "OpcionInvalida",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "OpcionesInvalidas",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        }
+      ],
+      "name": "OwnableInvalidOwner",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "account",
+          "type": "address"
+        }
+      ],
+      "name": "OwnableUnauthorizedAccount",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "PlazoVencido",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ReentrancyGuardReentrantCall",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "SinApuestas",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "TransferenciaFallida",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "YaCobrado",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "idEvento",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "apostador",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint8",
+          "name": "opcion",
+          "type": "uint8"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "monto",
+          "type": "uint256"
+        }
+      ],
+      "name": "ApuestaRegistrada",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "idEvento",
+          "type": "uint256"
+        }
+      ],
+      "name": "ApuestasCerradas",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "idEvento",
+          "type": "uint256"
+        }
+      ],
+      "name": "EventoCancelado",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "idEvento",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "descripcion",
+          "type": "string"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "opcionA",
+          "type": "string"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "opcionB",
+          "type": "string"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "fechaLimite",
+          "type": "uint256"
+        }
+      ],
+      "name": "EventoCreado",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "idEvento",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint8",
+          "name": "opcionGanadora",
+          "type": "uint8"
+        }
+      ],
+      "name": "EventoResuelto",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "previousOwner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "OwnershipTransferred",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "idEvento",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "apostador",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "monto",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "esReembolso",
+          "type": "bool"
+        }
+      ],
+      "name": "PremioReclamado",
+      "type": "event"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idEvento",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint8",
+          "name": "opcion",
+          "type": "uint8"
+        }
+      ],
+      "name": "apostar",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        },
+        {
+          "internalType": "uint8",
+          "name": "",
+          "type": "uint8"
+        }
+      ],
+      "name": "apuestas",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idEvento",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "usuario",
+          "type": "address"
+        }
+      ],
+      "name": "calcularReclamo",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "monto",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bool",
+          "name": "disponible",
+          "type": "bool"
+        },
+        {
+          "internalType": "bool",
+          "name": "yaCobrado",
+          "type": "bool"
+        },
+        {
+          "internalType": "bool",
+          "name": "esReembolso",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idEvento",
+          "type": "uint256"
+        }
+      ],
+      "name": "cancelarEvento",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idEvento",
+          "type": "uint256"
+        }
+      ],
+      "name": "cerrarApuestas",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "cobrado",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "descripcion",
+          "type": "string"
+        },
+        {
+          "internalType": "string",
+          "name": "opcionA",
+          "type": "string"
+        },
+        {
+          "internalType": "string",
+          "name": "opcionB",
+          "type": "string"
+        },
+        {
+          "internalType": "uint256",
+          "name": "fechaLimite",
+          "type": "uint256"
+        }
+      ],
+      "name": "crearEvento",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "idEvento",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "name": "eventos",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        },
+        {
+          "internalType": "string",
+          "name": "descripcion",
+          "type": "string"
+        },
+        {
+          "internalType": "string",
+          "name": "opcionA",
+          "type": "string"
+        },
+        {
+          "internalType": "string",
+          "name": "opcionB",
+          "type": "string"
+        },
+        {
+          "internalType": "uint256",
+          "name": "fechaLimite",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "pozoOpcionA",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "pozoOpcionB",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint8",
+          "name": "opcionGanadora",
+          "type": "uint8"
+        },
+        {
+          "internalType": "enum SistemaApuestas.EstadoEvento",
+          "name": "estado",
+          "type": "uint8"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idEvento",
+          "type": "uint256"
+        }
+      ],
+      "name": "obtenerEvento",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "id",
+              "type": "uint256"
+            },
+            {
+              "internalType": "string",
+              "name": "descripcion",
+              "type": "string"
+            },
+            {
+              "internalType": "string",
+              "name": "opcionA",
+              "type": "string"
+            },
+            {
+              "internalType": "string",
+              "name": "opcionB",
+              "type": "string"
+            },
+            {
+              "internalType": "uint256",
+              "name": "fechaLimite",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "pozoOpcionA",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "pozoOpcionB",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint8",
+              "name": "opcionGanadora",
+              "type": "uint8"
+            },
+            {
+              "internalType": "enum SistemaApuestas.EstadoEvento",
+              "name": "estado",
+              "type": "uint8"
+            }
+          ],
+          "internalType": "struct SistemaApuestas.Evento",
+          "name": "",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "owner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idEvento",
+          "type": "uint256"
+        }
+      ],
+      "name": "reclamarPremio",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "renounceOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idEvento",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint8",
+          "name": "opcionGanadora",
+          "type": "uint8"
+        }
+      ],
+      "name": "resolverEvento",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "totalEventos",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "transferOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ]
+}
