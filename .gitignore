@@ -44,6 +44,7 @@ jspm_packages/
 # Hardhat
 /artifacts/
 /cache/
+/types/
 
 # Snowpack dependency directory (https://snowpack.dev/)
 web_modules/

@@ -4,15 +4,21 @@
   "type": "module",
   "scripts": {
     "compile": "hardhat build",
+    "test": "hardhat test",
     "build:frontend": "vite build frontend"
   },
   "dependencies": {
+    "@openzeppelin/contracts": "^5.6.1",
     "ethers": "6.17.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox-mocha-ethers": "^4.0.0",
+    "@types/mocha": "^10.0.10",
+    "chai": "^6.3.0",
     "hardhat": "3.24.0",
+    "mocha": "^12.0.3",
     "vite": "8.4.1"
   },
   "overrides": {

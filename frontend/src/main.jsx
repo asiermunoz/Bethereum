@@ -1,27 +1,21 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
+import "./styles/tokens.css";
+import { App } from "./app/App";
+import { loadDeployment } from "./lib/ethereum/deployment";
 
 const root = createRoot(document.getElementById("root"));
 
 try {
-  const response = await fetch("/deployment/deployment.json", { cache: "no-store" });
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
-
-  const { chainId, address } = await response.json();
+  const deployment = await loadDeployment();
+  root.render(<App deployment={deployment} />);
+} catch (error) {
   root.render(
-    <main>
+    <main style={{ padding: "32px", maxWidth: "640px", margin: "0 auto" }}>
       <h1>Bethereum</h1>
-      <p>Red Ethereum local ({chainId})</p>
-      <p>Contrato <code>{address}</code></p>
-    </main>,
-  );
-} catch {
-  root.render(
-    <main>
-      <h1>Bethereum</h1>
-      <p role="alert">No se pudo cargar la configuración del contrato.</p>
+      <p role="alert">
+        {error?.message || "No se pudo cargar la configuración del contrato."}
+      </p>
     </main>,
   );
 }
