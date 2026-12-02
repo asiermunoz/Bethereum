@@ -152,7 +152,7 @@ export function App({ deployment }) {
         <main className={styles.main}>
           {!wallet.hasMetaMask && (
             <Alert tone="warning" title="MetaMask no detectado">
-              Puedes consultar los eventos y pozos en modo lectura, pero necesitas MetaMask para firmar apuestas, cobros o acciones de árbitro.
+              Puedes consultar los eventos y pozos en modo lectura, pero necesitas tener MetaMask habilitado (si usas otra extensión como Phantom, desactívala para este sitio) para firmar apuestas, cobros o acciones de árbitro.
             </Alert>
           )}
 

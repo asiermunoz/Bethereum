@@ -11,6 +11,7 @@ import {
 } from "../frontend/src/lib/ethereum/format.js";
 import { getOtterscanAddressUrl, getOtterscanTxUrl } from "../frontend/src/lib/ethereum/otterscan.js";
 import { fetchAllEventos, fetchUserEventState } from "../frontend/src/lib/ethereum/contract.js";
+import { isRealMetaMaskProvider, selectMetaMaskProvider } from "../frontend/src/lib/ethereum/provider.js";
 
 describe("Frontend lib/ethereum", function () {
   it("carga deployment.json válido y rechaza respuestas inválidas", async function () {
@@ -46,6 +47,26 @@ describe("Frontend lib/ethereum", function () {
 
     expect(getOtterscanTxUrl("0xabc")).to.equal("http://127.0.0.1:5100/tx/0xabc");
     expect(getOtterscanAddressUrl("0xdef")).to.equal("http://127.0.0.1:5100/address/0xdef");
+  });
+
+  it("selecciona exclusivamente MetaMask mediante EIP-6963 y descarta Phantom", function () {
+    const phantomMock = { isMetaMask: true, isPhantom: true };
+    const metamaskMock = { isMetaMask: true };
+
+    expect(isRealMetaMaskProvider(phantomMock)).to.equal(false);
+    expect(isRealMetaMaskProvider(metamaskMock)).to.equal(true);
+
+    const selected = selectMetaMaskProvider(
+      [
+        { info: { rdns: "app.phantom", name: "Phantom" }, provider: phantomMock },
+        { info: { rdns: "io.metamask", name: "MetaMask" }, provider: metamaskMock },
+      ],
+      phantomMock,
+    );
+    expect(selected).to.equal(metamaskMock);
+
+    // Si solo existe Phantom secuestrando window.ethereum, devuelve null
+    expect(selectMetaMaskProvider([], phantomMock)).to.equal(null);
   });
 
   it("decodifica rechazos de MetaMask y errores personalizados del contrato (RF-24)", async function () {

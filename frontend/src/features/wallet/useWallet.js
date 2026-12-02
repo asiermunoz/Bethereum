@@ -1,13 +1,54 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LOCAL_NETWORK_PARAMS, getLocalRpcUrl } from "../../lib/ethereum/deployment";
 import { formatEth, shortenAddress } from "../../lib/ethereum/format";
+import { selectMetaMaskProvider, withTimeout } from "../../lib/ethereum/provider";
 
 const DISCONNECTED_KEY = "bethereum_wallet_disconnected";
+const KNOWN_ACCOUNTS_KEY = "bethereum_known_accounts";
+const REQUEST_TIMEOUT_MS = 30000;
+
+function readStorage(key, fallback) {
+  if (typeof localStorage === "undefined") return fallback;
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStorage(key, value) {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignorar errores de cuota/modo privado
+  }
+}
+
+function mergeUniqueAddresses(existing, incoming) {
+  const map = new Map();
+  for (const addr of [...existing, ...incoming]) {
+    if (typeof addr === "string" && addr.startsWith("0x")) {
+      const lower = addr.toLowerCase();
+      if (!map.has(lower)) {
+        map.set(lower, addr);
+      }
+    }
+  }
+  return Array.from(map.values());
+}
 
 export function useWallet({ deployment, readProvider, arbitroAddress }) {
-  const ethereum = typeof window !== "undefined" ? window.ethereum : undefined;
+  const [announcedProviders, setAnnouncedProviders] = useState([]);
+  const [ethereum, setEthereum] = useState(() =>
+    typeof window !== "undefined" ? selectMetaMaskProvider([], window.ethereum) : null,
+  );
 
   const [account, setAccount] = useState(null);
+  const [authorizedAccounts, setAuthorizedAccounts] = useState([]);
+  const [knownAccounts, setKnownAccounts] = useState(() => readStorage(KNOWN_ACCOUNTS_KEY, []));
+  const [accountBalances, setAccountBalances] = useState({});
   const [chainId, setChainId] = useState(null);
   const [balanceWei, setBalanceWei] = useState(null);
   const [isConnecting, setIsConnecting] = useState(false);
@@ -19,120 +60,374 @@ export function useWallet({ deployment, readProvider, arbitroAddress }) {
     account && arbitroAddress && account.toLowerCase() === arbitroAddress.toLowerCase(),
   );
 
+  const readProviderRef = useRef(readProvider);
+  readProviderRef.current = readProvider;
+
+  const accountRef = useRef(account);
+  accountRef.current = account;
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+
+    const handleAnnounce = (event) => {
+      const detail = event?.detail;
+      if (!detail?.provider || !detail?.info) return;
+      setAnnouncedProviders((prev) => {
+        if (prev.some((item) => item.info?.uuid === detail.info.uuid)) {
+          return prev;
+        }
+        return [...prev, detail];
+      });
+    };
+
+    window.addEventListener("eip6963:announceProvider", handleAnnounce);
+    window.dispatchEvent(new Event("eip6963:requestProvider"));
+
+    return () => {
+      window.removeEventListener("eip6963:announceProvider", handleAnnounce);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setEthereum(selectMetaMaskProvider(announcedProviders, window.ethereum));
+  }, [announcedProviders]);
+
+  const registerKnownAccounts = useCallback((addresses) => {
+    if (!addresses || addresses.length === 0) return;
+    setKnownAccounts((prev) => {
+      const merged = mergeUniqueAddresses(prev, addresses);
+      writeStorage(KNOWN_ACCOUNTS_KEY, merged);
+      return merged;
+    });
+  }, []);
+
   const refreshBalance = useCallback(
-    async (targetAccount = account) => {
-      if (!targetAccount || !readProvider) {
-        setBalanceWei(null);
-        return;
-      }
-      try {
-        const balance = await readProvider.getBalance(targetAccount);
-        setBalanceWei(balance);
-      } catch {
-        setBalanceWei(null);
-      }
-    },
-    [account, readProvider],
-  );
+    async (targetAccount = accountRef.current) => {
+      const provider = readProviderRef.current;
+      if (!provider) return;
 
-  const syncChainId = useCallback(async () => {
-    if (!ethereum) return null;
-    try {
-      const hexChainId = await ethereum.request({ method: "eth_chainId" });
-      const parsed = Number.parseInt(hexChainId, 16);
-      setChainId(parsed);
-      return parsed;
-    } catch {
-      return null;
-    }
-  }, [ethereum]);
-
-  const applyAccount = useCallback(
-    async (accounts) => {
-      const next = accounts && accounts.length > 0 ? accounts[0] : null;
-      setAccount(next);
-      if (next) {
-        await Promise.all([syncChainId(), refreshBalance(next)]);
+      if (targetAccount) {
+        try {
+          const balance = await provider.getBalance(targetAccount);
+          setBalanceWei(balance);
+          setAccountBalances((prev) => ({
+            ...prev,
+            [targetAccount.toLowerCase()]: formatEth(balance, 4),
+          }));
+        } catch {
+          setBalanceWei(null);
+        }
       } else {
         setBalanceWei(null);
       }
+
+      const allToFetch = mergeUniqueAddresses(
+        knownAccounts,
+        targetAccount ? [targetAccount] : [],
+      );
+      if (allToFetch.length > 0) {
+        Promise.all(
+          allToFetch.map(async (addr) => {
+            try {
+              const bal = await provider.getBalance(addr);
+              return [addr.toLowerCase(), formatEth(bal, 4)];
+            } catch {
+              return null;
+            }
+          }),
+        ).then((entries) => {
+          const nextMap = {};
+          for (const entry of entries) {
+            if (entry) nextMap[entry[0]] = entry[1];
+          }
+          if (Object.keys(nextMap).length > 0) {
+            setAccountBalances((prev) => ({ ...prev, ...nextMap }));
+          }
+        });
+      }
     },
-    [refreshBalance, syncChainId],
+    [knownAccounts],
   );
 
   useEffect(() => {
-    if (!ethereum) return undefined;
+    refreshBalance(account);
+  }, [account, readProvider, refreshBalance]);
 
+  const syncChainId = useCallback(
+    async (provider = ethereum) => {
+      if (!provider) return null;
+      try {
+        const hexChainId = await withTimeout(
+          provider.request({ method: "eth_chainId" }),
+          5000,
+          "Tiempo de espera agotado al consultar la red en MetaMask.",
+        );
+        const parsed = Number.parseInt(hexChainId, 16);
+        setChainId(parsed);
+        return parsed;
+      } catch {
+        return null;
+      }
+    },
+    [ethereum],
+  );
+
+  const applyAccounts = useCallback(
+    async (accounts, preferredAccount = null, provider = ethereum) => {
+      const list = Array.isArray(accounts) ? accounts : [];
+      setAuthorizedAccounts(list);
+      registerKnownAccounts(list);
+
+      let next = null;
+      if (list.length > 0) {
+        if (
+          preferredAccount &&
+          list.some((a) => a.toLowerCase() === preferredAccount.toLowerCase())
+        ) {
+          next = list.find((a) => a.toLowerCase() === preferredAccount.toLowerCase());
+        } else if (
+          accountRef.current &&
+          list.some((a) => a.toLowerCase() === accountRef.current.toLowerCase())
+        ) {
+          next = list.find((a) => a.toLowerCase() === accountRef.current.toLowerCase());
+        } else {
+          next = list[0];
+        }
+      }
+
+      setAccount(next);
+      if (next) {
+        await syncChainId(provider);
+      } else {
+        setBalanceWei(null);
+      }
+      return next;
+    },
+    [ethereum, registerKnownAccounts, syncChainId],
+  );
+
+  useEffect(() => {
+    if (!ethereum) {
+      setAccount(null);
+      setAuthorizedAccounts([]);
+      setChainId(null);
+      setBalanceWei(null);
+      return undefined;
+    }
+
+    let mounted = true;
     const wasDisconnected =
-      typeof sessionStorage !== "undefined" && sessionStorage.getItem(DISCONNECTED_KEY) === "1";
+      typeof localStorage !== "undefined" && localStorage.getItem(DISCONNECTED_KEY) === "1";
 
     if (!wasDisconnected) {
-      ethereum
-        .request({ method: "eth_accounts" })
-        .then(applyAccount)
+      withTimeout(
+        ethereum.request({ method: "eth_accounts" }),
+        5000,
+        "Tiempo de espera agotado al consultar cuentas.",
+      )
+        .then((accounts) => {
+          if (mounted) return applyAccounts(accounts, null, ethereum);
+          return undefined;
+        })
         .catch(() => {});
     } else {
-      syncChainId();
+      syncChainId(ethereum);
     }
 
     const handleAccountsChanged = (accounts) => {
-      if (accounts && accounts.length > 0) {
-        if (typeof sessionStorage !== "undefined") {
-          sessionStorage.removeItem(DISCONNECTED_KEY);
-        }
+      if (accounts && accounts.length > 0 && typeof localStorage !== "undefined") {
+        localStorage.removeItem(DISCONNECTED_KEY);
       }
       setWalletError(null);
-      applyAccount(accounts);
+      // Cuando MetaMask cambia de cuenta explícitamente, tomar accounts[0]
+      const list = Array.isArray(accounts) ? accounts : [];
+      setAuthorizedAccounts(list);
+      registerKnownAccounts(list);
+      const next = list[0] || null;
+      setAccount(next);
+      if (next) {
+        syncChainId(ethereum);
+      } else {
+        setBalanceWei(null);
+      }
     };
 
     const handleChainChanged = (hexChainId) => {
       const parsed = Number.parseInt(hexChainId, 16);
       setChainId(parsed);
       setWalletError(null);
-      refreshBalance();
     };
 
     ethereum.on?.("accountsChanged", handleAccountsChanged);
     ethereum.on?.("chainChanged", handleChainChanged);
 
     return () => {
+      mounted = false;
       ethereum.removeListener?.("accountsChanged", handleAccountsChanged);
       ethereum.removeListener?.("chainChanged", handleChainChanged);
     };
-  }, [applyAccount, ethereum, refreshBalance, syncChainId]);
+  }, [applyAccounts, ethereum, registerKnownAccounts, syncChainId]);
+
+  const handleWalletError = (err, fallbackMessage) => {
+    if (err?.code === 4001) {
+      setWalletError("Conexión cancelada en MetaMask por el usuario.");
+    } else if (err?.code === -32002) {
+      setWalletError(
+        "Ya hay una solicitud de conexión abierta en MetaMask. Abre el icono de MetaMask en tu navegador para aprobarla.",
+      );
+    } else {
+      setWalletError(err?.message || fallbackMessage);
+    }
+  };
 
   const connect = useCallback(async () => {
     if (!ethereum) {
-      setWalletError("No se detectó MetaMask en este navegador. Instala o habilita la extensión EIP-1193.");
+      setWalletError(
+        "No se detectó MetaMask activo. Si tienes otra billetera como Phantom interceptando el navegador, desactívala para este sitio o habilita MetaMask.",
+      );
       return;
     }
 
     setIsConnecting(true);
     setWalletError(null);
     try {
-      if (typeof sessionStorage !== "undefined") {
-        sessionStorage.removeItem(DISCONNECTED_KEY);
+      const wasDisconnected =
+        typeof localStorage !== "undefined" && localStorage.getItem(DISCONNECTED_KEY) === "1";
+      if (typeof localStorage !== "undefined") {
+        localStorage.removeItem(DISCONNECTED_KEY);
       }
-      const accounts = await ethereum.request({ method: "eth_requestAccounts" });
-      await applyAccount(accounts);
+
+      if (wasDisconnected) {
+        try {
+          await withTimeout(
+            ethereum.request({
+              method: "wallet_requestPermissions",
+              params: [{ eth_accounts: {} }],
+            }),
+            REQUEST_TIMEOUT_MS,
+            "MetaMask no respondió a tiempo. Haz clic en el icono de MetaMask para desbloquearlo o aprobar la conexión.",
+          );
+        } catch (permErr) {
+          if (permErr?.code === 4001 || permErr?.code === -32002 || permErr?.code === "WALLET_TIMEOUT") {
+            throw permErr;
+          }
+          // Fallback si el proveedor no implementa wallet_requestPermissions
+        }
+      }
+
+      const accounts = await withTimeout(
+        ethereum.request({ method: "eth_requestAccounts" }),
+        REQUEST_TIMEOUT_MS,
+        "MetaMask no respondió a tiempo. Haz clic en el icono de MetaMask en la barra de tu navegador para desbloquearlo o aprobar la conexión.",
+      );
+      await applyAccounts(accounts, null, ethereum);
     } catch (err) {
-      if (err?.code === 4001) {
-        setWalletError("Conexión cancelada en MetaMask por el usuario.");
-      } else {
-        setWalletError(err?.message || "No se pudo conectar la billetera MetaMask.");
-      }
+      handleWalletError(err, "No se pudo conectar la billetera MetaMask.");
     } finally {
       setIsConnecting(false);
     }
-  }, [applyAccount, ethereum]);
+  }, [applyAccounts, ethereum]);
 
-  const disconnect = useCallback(() => {
-    if (typeof sessionStorage !== "undefined") {
-      sessionStorage.setItem(DISCONNECTED_KEY, "1");
+  const requestAccountPicker = useCallback(
+    async (preferredAccount = null) => {
+      if (!ethereum) {
+        setWalletError("No se detectó MetaMask activo en este navegador.");
+        return;
+      }
+
+      setIsConnecting(true);
+      setWalletError(null);
+      try {
+        if (typeof localStorage !== "undefined") {
+          localStorage.removeItem(DISCONNECTED_KEY);
+        }
+        try {
+          await withTimeout(
+            ethereum.request({
+              method: "wallet_requestPermissions",
+              params: [{ eth_accounts: {} }],
+            }),
+            REQUEST_TIMEOUT_MS,
+            "MetaMask no respondió a tiempo. Abre el icono de MetaMask para seleccionar una cuenta.",
+          );
+        } catch (permErr) {
+          if (permErr?.code === 4001 || permErr?.code === -32002 || permErr?.code === "WALLET_TIMEOUT") {
+            throw permErr;
+          }
+        }
+
+        const accounts = await withTimeout(
+          ethereum.request({ method: "eth_requestAccounts" }),
+          REQUEST_TIMEOUT_MS,
+          "MetaMask no respondió a tiempo al obtener las cuentas autorizadas.",
+        );
+        await applyAccounts(accounts, preferredAccount, ethereum);
+      } catch (err) {
+        handleWalletError(err, "No se pudo abrir el selector de cuentas en MetaMask.");
+      } finally {
+        setIsConnecting(false);
+      }
+    },
+    [applyAccounts, ethereum],
+  );
+
+  const selectKnownAccount = useCallback(
+    async (targetAddress) => {
+      if (!ethereum || !targetAddress) return;
+      setWalletError(null);
+
+      try {
+        const currentAuthorized = await withTimeout(
+          ethereum.request({ method: "eth_accounts" }),
+          5000,
+          "Tiempo de espera agotado al verificar permisos en MetaMask.",
+        );
+
+        const match = (currentAuthorized || []).find(
+          (addr) => addr.toLowerCase() === targetAddress.toLowerCase(),
+        );
+
+        if (match && accountRef.current) {
+          setAuthorizedAccounts(currentAuthorized);
+          setAccount(match);
+          await syncChainId(ethereum);
+          return;
+        }
+      } catch {
+        // Continuar abriendo el selector
+      }
+
+      await requestAccountPicker(targetAddress);
+    },
+    [ethereum, requestAccountPicker, syncChainId],
+  );
+
+  const disconnect = useCallback(async () => {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(DISCONNECTED_KEY, "1");
     }
     setAccount(null);
+    setAuthorizedAccounts([]);
     setBalanceWei(null);
     setWalletError(null);
+
+    if (ethereum) {
+      try {
+        await ethereum.request({
+          method: "wallet_revokePermissions",
+          params: [{ eth_accounts: {} }],
+        });
+      } catch {
+        // Algunos proveedores/versiones no implementan wallet_revokePermissions
+      }
+    }
+  }, [ethereum]);
+
+  const clearKnownAccounts = useCallback(() => {
+    const kept = accountRef.current ? [accountRef.current] : [];
+    setKnownAccounts(kept);
+    writeStorage(KNOWN_ACCOUNTS_KEY, kept);
   }, []);
 
   const switchToLocalNetwork = useCallback(async () => {
@@ -169,6 +464,22 @@ export function useWallet({ deployment, readProvider, arbitroAddress }) {
     }
   }, [ethereum, expectedChainId]);
 
+  const accountOptions = mergeUniqueAddresses(knownAccounts, authorizedAccounts).map((addr) => {
+    const lower = addr.toLowerCase();
+    const isCurrent = Boolean(account && account.toLowerCase() === lower);
+    const isAuthorized = authorizedAccounts.some((a) => a.toLowerCase() === lower);
+    const isOwner = Boolean(arbitroAddress && arbitroAddress.toLowerCase() === lower);
+    return {
+      address: addr,
+      shortAddress: shortenAddress(addr),
+      roleLabel: isOwner ? "Árbitro" : "Apostador",
+      isArbitro: isOwner,
+      isCurrent,
+      isAuthorized,
+      balanceEth: accountBalances[lower] ?? null,
+    };
+  });
+
   return {
     hasMetaMask: Boolean(ethereum),
     ethereum,
@@ -182,7 +493,11 @@ export function useWallet({ deployment, readProvider, arbitroAddress }) {
     isWrongNetwork,
     isConnecting,
     walletError,
+    accountOptions,
     connect,
+    requestAccountPicker,
+    selectKnownAccount,
+    clearKnownAccounts,
     disconnect,
     switchToLocalNetwork,
     refreshBalance,

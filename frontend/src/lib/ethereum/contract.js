@@ -8,9 +8,11 @@ export function createReadContract(deployment, provider) {
   return new Contract(deployment.address, deployment.abi, provider);
 }
 
-export async function createWriteContract(deployment, ethereumProvider) {
+export async function createWriteContract(deployment, ethereumProvider, accountAddress = undefined) {
   const browserProvider = new BrowserProvider(ethereumProvider);
-  const signer = await browserProvider.getSigner();
+  const signer = accountAddress
+    ? await browserProvider.getSigner(accountAddress)
+    : await browserProvider.getSigner();
   return new Contract(deployment.address, deployment.abi, signer);
 }
 

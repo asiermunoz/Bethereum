@@ -122,7 +122,7 @@ export function useEvents({ deployment, readContract, readProvider, wallet }) {
       });
 
       try {
-        const writeContract = await createWriteContract(deployment, wallet.ethereum);
+        const writeContract = await createWriteContract(deployment, wallet.ethereum, wallet.account);
         const tx = await send(writeContract);
 
         setTxState({
