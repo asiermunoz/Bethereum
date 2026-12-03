@@ -2,50 +2,53 @@ import React from "react";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
-import { ESTADO_EVENTO, formatEth, formatTimestamp, isDeadlinePassed } from "../../lib/ethereum/format";
+import { Icon } from "../../components/ui/Icon";
+import { formatEth, formatTimestamp } from "../../lib/ethereum/format";
+import { EventStatus } from "./EventStatus";
+import { TeamIdentity } from "./TeamIdentity";
 import styles from "./EventCard.module.css";
 
-const TONE_BY_ESTADO = {
-  0: "success",
-  1: "warning",
-  2: "info",
-  3: "error",
-};
-
-export function EventCard({ evento, chainTimestamp, onSelect }) {
-  const estadoTexto = ESTADO_EVENTO[evento.estado] || "DESCONOCIDO";
-  const vencido = evento.estado === 0 && isDeadlinePassed(evento.fechaLimite, chainTimestamp);
-
+function TeamRow({ name, amount, winner }) {
   return (
-    <Card className={styles.card}>
+    <div className={`${styles.team} ${winner ? styles.winner : ""}`}>
+      <TeamIdentity name={name} stacked />
+      <span className={styles.teamAmount} aria-label={`Pozo: ${formatEth(amount)} ETH`}>
+        {formatEth(amount)} <span>ETH</span>
+      </span>
+      {winner && <span className={styles.winnerLabel}>Ganadora</span>}
+    </div>
+  );
+}
+
+export function EventCard({ evento, chainTimestamp, onSelect, preview = false }) {
+  return (
+    <Card className={`${styles.card} ${preview ? styles.preview : ""}`}>
       <div className={styles.header}>
         <h3 className={styles.title}>{evento.descripcion}</h3>
-        <Badge tone={TONE_BY_ESTADO[evento.estado] || "neutral"}>
-          {vencido ? "ABIERTO (Vencido)" : estadoTexto}
-        </Badge>
+        {preview ? <Badge>Borrador</Badge> : <EventStatus event={evento} chainTimestamp={chainTimestamp} />}
       </div>
 
-      <dl className={styles.meta}>
-        <div className={styles.metaRow}>
-          <dt>Fecha límite</dt>
-          <dd>{formatTimestamp(evento.fechaLimite)}</dd>
-        </div>
-        <div className={styles.metaRow}>
-          <dt>Pozo total</dt>
-          <dd className="tabular-nums">{formatEth(evento.pozoTotal)} ETH</dd>
-        </div>
-      </dl>
-
-      <div className={styles.optionsPreview}>
-        <span>{evento.opcionA}</span>
-        <span className={styles.vs}>vs</span>
-        <span>{evento.opcionB}</span>
+      <div className={styles.teams} aria-label="Opciones y pozos">
+        <TeamRow name={evento.opcionA} amount={evento.pozoOpcionA} winner={evento.opcionGanadora === 1} />
+        <span className={styles.versus}>vs.</span>
+        <TeamRow name={evento.opcionB} amount={evento.pozoOpcionB} winner={evento.opcionGanadora === 2} />
       </div>
+
+      <p className={styles.deadline}>
+        <Icon name="clock" size={15} />
+        Cierre: {formatTimestamp(evento.fechaLimite)}
+      </p>
 
       <div className={styles.footer}>
-        <Button variant="secondary" onClick={() => onSelect(evento.id)}>
-          Ver detalle
-        </Button>
+        <div className={styles.total}>
+          <span>Pozo total</span>
+          <strong>{formatEth(evento.pozoTotal)} <small>ETH</small></strong>
+        </div>
+        {!preview && (
+          <Button variant="secondary" size="sm" onClick={() => onSelect(evento.id)}>
+            Ver detalle <Icon name="arrow" size={16} />
+          </Button>
+        )}
       </div>
     </Card>
   );

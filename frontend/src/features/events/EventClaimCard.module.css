@@ -1,0 +1,44 @@
+.claim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  animation: var(--animation-enter) var(--motion-reveal) var(--ease-out) both;
+}
+
+.available {
+  background: color-mix(in srgb, var(--color-success) 8%, var(--color-surface));
+  border-color: color-mix(in srgb, var(--color-success) 40%, var(--color-border));
+}
+
+.body {
+  display: flex;
+  align-items: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+  background: var(--color-well);
+  color: var(--color-primary);
+}
+
+.available .mark {
+  background: var(--color-well);
+  color: var(--color-success);
+}
+
+.body h3 { margin: 0; font-size: 1.05rem; }
+.body p { margin: var(--space-1) 0 0; color: var(--color-text-muted); font-size: 0.88rem; }
+.action:empty { display: none; }
+
+@media (max-width: 520px) {
+  .action { width: 100%; }
+  .action button { width: 100%; }
+}

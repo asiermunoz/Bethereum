@@ -1,6 +1,6 @@
 # Reglas de diseño y arquitectura del frontend
 
-La interfaz de Bethereum usa el azul noche, el cian y el violeta del anteproyecto. La referencia visual aporta la distribución de paneles oscuros, la navegación lateral y las tarjetas de encuentros. Aplica esos recursos con la identidad, la composición y el contenido propios de Bethereum.
+Bethereum usa azul noche como base, cian para importes y acciones, y violeta para el encuentro destacado y la selección. La portada del anteproyecto aporta el símbolo de cuatro triángulos y los colores de marca.
 
 ## Paleta
 
@@ -9,25 +9,30 @@ Define estos colores como variables CSS en `src/styles/tokens.css`. Usa los nomb
 | Variable | Color | Uso |
 | --- | --- | --- |
 | `--color-bg` | `#0B0F1A` | Fondo general |
-| `--color-surface` | `#131B2E` | Barra superior, navegación y tarjetas |
-| `--color-surface-raised` | `#19243E` | Paneles destacados y controles seleccionados |
+| `--color-surface` | `#131B2E` | Tarjetas y paneles |
+| `--color-surface-raised` | `#19243E` | Controles elevados y tarjetas de acción |
+| `--color-well` | `#080C15` | Campos y zonas con relieve hundido |
 | `--color-border` | `#263556` | Separadores y bordes sutiles |
-| `--color-text` | `#F8FAFC` | Títulos, etiquetas e importes |
+| `--color-text` | `#F8FAFC` | Títulos y etiquetas principales |
 | `--color-text-muted` | `#94A3B8` | Fechas, leyendas y datos secundarios |
-| `--color-primary` | `#22D3EE` | Acción principal, enlaces y anillo de foco |
-| `--color-accent` | `#8B5CF6` | Resplandor ambiental y acentos gráficos |
+| `--color-primary` | `#22D3EE` | Importes destacados, acción principal y foco |
+| `--color-accent` | `#8B5CF6` | Encuentro destacado, selección y reparto del pozo |
 | `--color-success` | `#10B981` | Confirmación y cobro disponible |
 | `--color-warning` | `#F59E0B` | Espera de firma o confirmación y red incorrecta |
 | `--color-error` | `#EF4444` | Rechazo, fallo y cancelación |
 
-Usa texto oscuro sobre botones cian y texto claro sobre paneles oscuros. En las etiquetas de estado, aplica el color semántico al icono o al borde y usa `--color-text` para el texto. Limita los resplandores violetas a zonas decorativas alejadas de texto, campos e importes.
+Usa sombras suaves para elevar las tarjetas y sombras interiores para los controles hundidos. Mantén la mayor parte de la pantalla en azul noche y reserva el color de mayor intensidad para datos y acciones relevantes. Usa texto oscuro sobre botones cian y texto claro sobre paneles oscuros. Identifica el estado con una etiqueta y aplica el color semántico a su borde o indicador.
 
 ## Composición e interacción
 
-- **Marco de la aplicación.** Coloca la marca y el control de MetaMask en una barra superior compacta. En escritorio, usa una navegación lateral para **Eventos** y muestra **Administración** a la cuenta del árbitro. En móvil, lleva esa navegación a la cabecera y presenta las tarjetas en una columna.
-- **Listado de eventos.** Usa tarjetas en una cuadrícula de dos columnas cuando el ancho lo permita. Ordena la información dentro de cada tarjeta como título del encuentro, estado, fecha límite, pozo total y acción para abrir el detalle.
-- **Detalle del evento.** Da el mismo peso visual a las dos opciones y muestra el importe acumulado en cada pozo en ETH de prueba. Diferencia la opción seleccionada con borde, fondo y texto. Sitúa el importe y la acción **Apostar** junto a las opciones, y muestra **Reclamar** cuando haya un cobro disponible.
-- **Jerarquía visual.** Usa tipografía de sistema, números tabulares para importes y monoespaciado para direcciones y hashes. Parte de una unidad de espaciado de 4 px y usa radios de 12 a 16 px en tarjetas. Reserva el cian sólido para la acción principal de cada sección.
+- **Marco de la aplicación.** Mantén una barra lateral persistente con la marca y los nombres visibles de Eventos, Mis apuestas y, para el árbitro, Administración. En móvil, abre esos destinos en un menú lateral desde la cabecera. Conserva la búsqueda y los controles de cuenta en la barra superior.
+- **Espaciado.** Usa `--page-inset` para los márgenes de página, `--section-gap` entre secciones y `--panel-inset` dentro de los paneles. Alinea los títulos, los formularios y las columnas con el mismo margen en todas las vistas.
+- **Listado de eventos.** Mantén compacto el encuentro destacado. Muestra las dos opciones enfrentadas dentro de cada tarjeta y adapta el número de columnas al ancho disponible. Incluye el estado, el plazo, los pozos por opción y el acceso al detalle.
+- **Historial.** Consulta los registros confirmados de la dirección activa y muestra las apuestas y los cobros en pestañas. Permite abrir el encuentro y su transacción en Otterscan desde cada registro.
+- **Panel del árbitro.** Agrupa equipos y plazo de cierre en el formulario. Usa plantillas editables y reutiliza la tarjeta de Encuentros como vista previa del borrador.
+- **Detalle del evento.** Ocupa la altura disponible en escritorio y reserva el área principal para el gráfico y la tabla de apuestas. Registra una apuesta por fila y enlaza cada registro a Otterscan. Permite seleccionar una fila para consultar el pozo tras esa transacción. Agrupa la apuesta, el cobro y los controles del árbitro en el lateral según el estado del encuentro.
+- **Jerarquía visual.** Usa Poppins en títulos, textos y controles, números tabulares para importes y monoespaciado para direcciones y hashes. Usa el color y el tamaño para destacar el saldo y el pozo sin saturar los paneles secundarios.
+- **Equipos.** Usa `TeamIdentity` en tarjetas y detalles. Muestra la camiseta ilustrada sobre el fondo del encuentro, con mayor tamaño en eventos destacados y en el detalle. Conserva el nombre visible y usa iniciales si falta la ilustración.
 - **Estados de la interfaz.** Da respuesta visible durante la carga, ante una lista vacía, cuando falte la conexión y si MetaMask está en una red distinta. Durante una transacción, distingue la espera de firma de la espera de confirmación y deshabilita su reenvío mientras esté pendiente. Al confirmar, actualiza el estado y muestra **Ver en Otterscan**. Si se rechaza o falla, explica el motivo junto a la acción relacionada.
 - **Accesibilidad.** Mantén un contraste mínimo de 4.5 a 1 para texto normal, foco visible al navegar con teclado y etiquetas asociadas a los campos. Identifica con texto las acciones representadas por iconos y anuncia los cambios de estado de una transacción a lectores de pantalla.
 
@@ -44,6 +49,7 @@ src/
   components/ui/        # Primitivas reutilizables de interfaz
   features/wallet/      # Cuenta activa, red, saldo y conexión con MetaMask
   features/events/      # Listado, detalle, apuestas, administración y cobros
+  features/history/     # Historial de apuestas y cobros de la cuenta activa
   lib/ethereum/         # Configuración de despliegue, RPC y acceso al contrato
   styles/tokens.css     # Colores, espaciado, tipografía y radios compartidos
 ```
@@ -56,5 +62,6 @@ src/
 
 ## Referencias de diseño
 
-- `Anteproyecto.pptx` aporta la paleta de las diapositivas de Bethereum.
+- `Anteproyecto.pptx` aporta el símbolo geométrico y los colores de la portada.
 - `example.jpg` aporta la referencia de navegación lateral y tarjetas deportivas sobre fondo oscuro.
+- `example2.jpg` aporta la barra de iconos, la búsqueda superior y el panel derecho de actividad.

@@ -10,7 +10,7 @@ import {
   shortenHash,
 } from "../frontend/src/lib/ethereum/format.js";
 import { getOtterscanAddressUrl, getOtterscanTxUrl } from "../frontend/src/lib/ethereum/otterscan.js";
-import { fetchAllEventos, fetchUserEventState } from "../frontend/src/lib/ethereum/contract.js";
+import { fetchAllEventos, fetchBetHistory, fetchEventBets, fetchUserEventState } from "../frontend/src/lib/ethereum/contract.js";
 import { isRealMetaMaskProvider, selectMetaMaskProvider } from "../frontend/src/lib/ethereum/provider.js";
 
 describe("Frontend lib/ethereum", function () {
@@ -81,6 +81,14 @@ describe("Frontend lib/ethereum", function () {
     );
     expect(parseContractError({ code: "ACTION_REJECTED" }, abi)).to.include("rechazada en MetaMask");
     expect(parseContractError({ message: "insufficient funds for gas" }, abi)).to.include("Saldo insuficiente");
+    expect(parseContractError({
+      shortMessage: "missing revert data",
+      info: { error: { data: { originalError: { message: "Insufficient funds for gas * price + value" } } } },
+    }, abi)).to.include("Saldo insuficiente");
+    expect(parseContractError({
+      code: "CALL_EXCEPTION",
+      shortMessage: "missing revert data",
+    }, abi)).to.include("Actualiza el evento y revisa su estado");
 
     const encodedPlazo = iface.encodeErrorResult("PlazoVencido");
     expect(parseContractError({ data: encodedPlazo }, abi)).to.include("plazo para apostar");
@@ -121,5 +129,54 @@ describe("Frontend lib/ethereum", function () {
     const userClaimState = await fetchUserEventState(sistema, 1, apostador.address);
     expect(userClaimState.reclamo.disponible).to.equal(true);
     expect(userClaimState.reclamo.monto).to.equal(ethers.parseEther("2"));
+  });
+
+  it("consulta las apuestas y los cobros confirmados de la billetera consultada (RF-38, RF-39)", async function () {
+    const { ethers } = await network.create();
+    const [, ganador, otro] = await ethers.getSigners();
+    const sistema = await ethers.deployContract("SistemaApuestas");
+    const latest = await ethers.provider.getBlock("latest");
+    await sistema.crearEvento("Final local", "Local", "Visitante", latest.timestamp + 3600);
+
+    const primera = await (await sistema.connect(ganador).apostar(1, 1, { value: ethers.parseEther("2") })).wait();
+    await sistema.connect(otro).apostar(1, 2, { value: ethers.parseEther("1") });
+    const segunda = await (await sistema.connect(ganador).apostar(1, 1, { value: ethers.parseEther("3") })).wait();
+    await sistema.cerrarApuestas(1);
+    await sistema.resolverEvento(1, 1);
+    const cobro = await (await sistema.connect(ganador).reclamarPremio(1)).wait();
+
+    const historial = await fetchBetHistory(sistema, ethers.provider, ganador.address);
+    expect(historial.bets.map(bet => bet.hash)).to.deep.equal([segunda.hash, primera.hash]);
+    expect(historial.bets[0]).to.include({ eventId: 1, option: 1, amount: ethers.parseEther("3") });
+    expect(historial.bets[0].timestamp).to.equal((await ethers.provider.getBlock(segunda.blockNumber)).timestamp);
+    expect(historial.claims).to.have.lengthOf(1);
+    expect(historial.claims[0]).to.include({ hash: cobro.hash, amount: ethers.parseEther("6"), refund: false });
+
+    const historialOtro = await fetchBetHistory(sistema, ethers.provider, otro.address);
+    expect(historialOtro.bets).to.have.lengthOf(1);
+    expect(historialOtro.bets[0].option).to.equal(2);
+    expect(historialOtro.claims).to.be.empty;
+  });
+
+  it("lee las apuestas de un solo encuentro en orden de confirmación hasta el bloque solicitado (RF-40, RF-41)", async function () {
+    const { ethers } = await network.create();
+    const [, local, visitante] = await ethers.getSigners();
+    const sistema = await ethers.deployContract("SistemaApuestas");
+    const latest = await ethers.provider.getBlock("latest");
+    await sistema.crearEvento("Derbi", "Local", "Visitante", latest.timestamp + 3600);
+    await sistema.crearEvento("Otra final", "A", "B", latest.timestamp + 3600);
+
+    const primera = await (await sistema.connect(local).apostar(1, 1, { value: 1n })).wait();
+    await sistema.connect(local).apostar(2, 1, { value: ethers.parseEther("5") });
+    const segunda = await (await sistema.connect(visitante).apostar(1, 2, { value: ethers.parseEther("2") })).wait();
+
+    const hastaPrimerBloque = await fetchEventBets(sistema, ethers.provider, 1, primera.blockNumber);
+    expect(hastaPrimerBloque.map(bet => bet.hash)).to.deep.equal([primera.hash]);
+
+    const apuestas = await fetchEventBets(sistema, ethers.provider, 1, segunda.blockNumber);
+    expect(apuestas.map(bet => bet.hash)).to.deep.equal([primera.hash, segunda.hash]);
+    expect(apuestas[0]).to.include({ eventId: 1, bettor: local.address, option: 1, amount: 1n });
+    expect(apuestas[1]).to.include({ bettor: visitante.address, option: 2, amount: ethers.parseEther("2") });
+    expect(apuestas[1].timestamp).to.equal((await ethers.provider.getBlock(segunda.blockNumber)).timestamp);
   });
 });

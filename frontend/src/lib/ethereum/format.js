@@ -38,3 +38,8 @@ export function formatTimestamp(unixSeconds) {
 export function isDeadlinePassed(fechaLimiteUnix, nowSeconds = Math.floor(Date.now() / 1000)) {
   return Number(fechaLimiteUnix) <= nowSeconds;
 }
+
+export function poolSharePercent(amount, total) {
+  if (total === 0n) return 0;
+  return Number((amount * 1000n + total / 2n) / total) / 10;
+}

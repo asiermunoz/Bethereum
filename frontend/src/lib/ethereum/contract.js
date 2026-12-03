@@ -1,7 +1,9 @@
-import { BrowserProvider, Contract, JsonRpcProvider } from "ethers";
+import { BrowserProvider, Contract, FetchRequest, JsonRpcProvider } from "ethers";
 
-export function createReadProvider(rpcUrl) {
-  return new JsonRpcProvider(rpcUrl);
+export function createReadProvider(rpcUrl, chainId) {
+  const request = new FetchRequest(rpcUrl);
+  request.timeout = 6_000;
+  return new JsonRpcProvider(request, chainId, { staticNetwork: true });
 }
 
 export function createReadContract(deployment, provider) {
@@ -72,5 +74,48 @@ export async function fetchUserEventState(contract, eventoId, userAddress) {
       yaCobrado: Boolean(reclamoRaw[2]),
       esReembolso: Boolean(reclamoRaw[3]),
     },
+  };
+}
+
+async function readBlockTimestamps(readProvider, logs) {
+  const blockNumbers = [...new Set(logs.map(log => log.blockNumber))];
+  const blocks = await Promise.all(blockNumbers.map(number => readProvider.getBlock(number)));
+  return new Map(blockNumbers.map((number, index) => [number, blocks[index]?.timestamp]));
+}
+
+function summarizeLog(log, timestamps) {
+  return {
+    id: `${log.transactionHash}:${log.index}`,
+    eventId: Number(log.args.idEvento),
+    hash: log.transactionHash,
+    blockNumber: log.blockNumber,
+    timestamp: timestamps.get(log.blockNumber),
+    amount: BigInt(log.args.monto),
+  };
+}
+
+const inChainOrder = (a, b) => a.blockNumber - b.blockNumber || a.index - b.index;
+
+export async function fetchEventBets(contract, readProvider, eventId, toBlock = "latest") {
+  const logs = await contract.queryFilter(contract.filters.ApuestaRegistrada(eventId), 0, toBlock);
+  const timestamps = await readBlockTimestamps(readProvider, logs);
+  return logs.sort(inChainOrder).map(log => ({
+    ...summarizeLog(log, timestamps),
+    bettor: log.args.apostador,
+    option: Number(log.args.opcion),
+  }));
+}
+
+export async function fetchBetHistory(contract, readProvider, address, toBlock = "latest") {
+  const [betLogs, claimLogs] = await Promise.all([
+    contract.queryFilter(contract.filters.ApuestaRegistrada(null, address), 0, toBlock),
+    contract.queryFilter(contract.filters.PremioReclamado(null, address), 0, toBlock),
+  ]);
+  const timestamps = await readBlockTimestamps(readProvider, [...betLogs, ...claimLogs]);
+  const summarize = log => summarizeLog(log, timestamps);
+  const latestFirst = (a, b) => inChainOrder(b, a);
+  return {
+    bets: betLogs.sort(latestFirst).map(log => ({ ...summarize(log), option: Number(log.args.opcion) })),
+    claims: claimLogs.sort(latestFirst).map(log => ({ ...summarize(log), refund: Boolean(log.args.esReembolso) })),
   };
 }

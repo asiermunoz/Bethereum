@@ -1,0 +1,91 @@
+.toast {
+  --tone: var(--color-primary);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  width: min(100%, 408px);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-top: 2px solid var(--tone);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float);
+  animation: toast-enter var(--motion-reveal) var(--ease-out) both;
+}
+
+.success { --tone: var(--color-success); }
+.error { --tone: var(--color-error); }
+.leaving { animation: toast-leave var(--motion-fast) ease-in both; }
+
+.indicator {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+}
+
+.content {
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.content strong {
+  display: block;
+  line-height: 1.35;
+}
+
+.content p {
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+  color: var(--color-text-muted);
+}
+
+.content a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  font-weight: 650;
+  pointer-events: auto;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 32px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: color var(--motion-fast), background var(--motion-fast);
+}
+
+.close:hover {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: var(--animation-spin) 760ms linear infinite;
+}
+
+@keyframes toast-enter {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes toast-leave {
+  to { opacity: 0; transform: translateY(8px) scale(0.985); }
+}

@@ -1,0 +1,196 @@
+.history {
+  display: grid;
+  gap: var(--section-gap);
+}
+
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.heading h1 {
+  margin: 0;
+  font-size: clamp(1.9rem, 4vw, 2.65rem);
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.heading p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.83rem;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.summary div {
+  min-width: 0;
+  padding: var(--panel-inset);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-well);
+  box-shadow: var(--shadow-inset);
+}
+
+.summary dt,
+.recordDescription > span {
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+}
+
+.summary dd {
+  margin: 2px 0 0;
+  font-size: clamp(1rem, 2.5vw, 1.35rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.staked dd { color: var(--color-primary); }
+.paid dd { color: var(--color-success-text); }
+
+.activity {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.tabs {
+  display: flex;
+  justify-self: start;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-well);
+  box-shadow: var(--shadow-inset);
+}
+
+.tabs button {
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background var(--motion-fast), color var(--motion-fast);
+}
+
+.tabs button:hover { color: var(--color-text); }
+
+.tabs button[aria-pressed="true"] {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card);
+}
+
+.list {
+  display: grid;
+  gap: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  animation: var(--animation-enter) var(--motion-fast) var(--ease-out) both;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) minmax(80px,auto) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.row:last-child { border-bottom: 0; }
+
+.rowIcon {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  border-radius: var(--radius-sm);
+  background: var(--color-well);
+  color: var(--color-primary);
+  box-shadow: var(--shadow-inset);
+}
+
+.recordDescription {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.eventLink {
+  width: fit-content;
+  border: 0;
+  padding: 0;
+  background: none;
+  text-align: left;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.eventLink:hover { text-decoration: underline; }
+
+.amount {
+  font-size: 0.86rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.explorer {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  transition: background var(--motion-fast);
+}
+.explorer:hover { background: var(--color-surface-raised); }
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+}
+
+.empty h2, .empty p { margin: 0; }
+.empty h2 { font-size: 1.4rem; }
+.empty p { color: var(--color-text-muted); }
+.empty > svg { color: var(--color-primary); }
+
+.retry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+@media (max-width: 580px) {
+  .summary { gap: var(--space-2); }
+  .summary div { padding: var(--space-2); }
+  .summary dt { font-size: 0.69rem; }
+  .row { grid-template-columns: auto minmax(0,1fr) minmax(64px,0.48fr); gap: var(--space-2); }
+  .rowIcon { grid-row: span 2; }
+  .amount { grid-column: 3; grid-row: 1; }
+  .row > span:nth-last-child(2) { grid-column: 2; justify-self: start; }
+  .explorer { grid-column: 3; justify-self: end; }
+}

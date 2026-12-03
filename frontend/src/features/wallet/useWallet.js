@@ -277,14 +277,14 @@ export function useWallet({ deployment, readProvider, arbitroAddress }) {
         "Ya hay una solicitud de conexión abierta en MetaMask. Abre el icono de MetaMask en tu navegador para aprobarla.",
       );
     } else {
-      setWalletError(err?.message || fallbackMessage);
+      setWalletError(err?.code === "WALLET_TIMEOUT" ? err.message : fallbackMessage);
     }
   };
 
   const connect = useCallback(async () => {
     if (!ethereum) {
       setWalletError(
-        "No se detectó MetaMask activo. Si tienes otra billetera como Phantom interceptando el navegador, desactívala para este sitio o habilita MetaMask.",
+        "MetaMask no está disponible en este navegador. Abre Bethereum en un navegador con la extensión habilitada.",
       );
       return;
     }
@@ -454,12 +454,14 @@ export function useWallet({ deployment, readProvider, arbitroAddress }) {
             ],
           });
         } catch (addErr) {
-          setWalletError(addErr?.message || "No se pudo agregar la red Ethereum local en MetaMask.");
+          setWalletError(addErr?.code === 4001
+            ? "Cancelaste la solicitud para agregar Ethereum local en MetaMask."
+            : "No pudimos agregar Ethereum local. Verifica que Anvil esté activo y vuelve a intentarlo.");
         }
       } else if (err?.code === 4001) {
         setWalletError("Cambio de red cancelado en MetaMask.");
       } else {
-        setWalletError(err?.message || "No se pudo cambiar a la red local.");
+        setWalletError("No pudimos cambiar a Ethereum local. Abre el selector de redes en MetaMask y elige la red 31337.");
       }
     }
   }, [ethereum, expectedChainId]);

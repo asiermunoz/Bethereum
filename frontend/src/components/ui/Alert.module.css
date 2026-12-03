@@ -5,9 +5,11 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
-  background-color: var(--color-surface-raised);
+  border-left: 3px solid var(--alert-tone, var(--color-primary));
+  background-color: var(--color-surface);
   color: var(--color-text);
   font-size: 0.9375rem;
+  animation: var(--animation-enter) var(--motion-reveal) var(--ease-out) both;
 }
 
 .title {
@@ -19,17 +21,17 @@
 }
 
 .info {
-  border-color: var(--color-primary);
+  --alert-tone: var(--color-primary);
 }
 
 .success {
-  border-color: var(--color-success);
+  --alert-tone: var(--color-success);
 }
 
 .warning {
-  border-color: var(--color-warning);
+  --alert-tone: var(--color-warning);
 }
 
 .error {
-  border-color: var(--color-error);
+  --alert-tone: var(--color-error);
 }

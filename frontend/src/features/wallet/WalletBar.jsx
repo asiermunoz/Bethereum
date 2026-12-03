@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
+import { Brand } from "../../components/ui/Brand";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
+import { Icon } from "../../components/ui/Icon";
 import styles from "./WalletBar.module.css";
 
-export function WalletBar({ wallet, onToggleNav, navOpen }) {
+export function WalletBar({ wallet, onToggleNav, navOpen, search }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuContainerRef = useRef(null);
 
@@ -60,25 +62,21 @@ export function WalletBar({ wallet, onToggleNav, navOpen }) {
           className={styles.menuBtn}
           onClick={onToggleNav}
           aria-expanded={navOpen}
-          aria-controls="main-navigation"
+          aria-controls="mobile-navigation"
+          aria-label="Menú de navegación"
         >
-          Menú
+          <Icon name={navOpen ? "close" : "menu"} size={20} />
         </button>
-        <div className={styles.brand}>
-          <span className={styles.logoMark} aria-hidden="true">
-            B
-          </span>
-          <div>
-            <span className={styles.brandName}>Bethereum</span>
-            <span className={styles.networkHint}>Ethereum Local · Chain {wallet.expectedChainId}</span>
-          </div>
-        </div>
+        <Brand />
       </div>
+
+      <div className={styles.headerSearch}>{search}</div>
 
       <div className={styles.controls} ref={menuContainerRef}>
         {!wallet.account ? (
           <div className={styles.disconnectedCluster}>
             <Button onClick={wallet.connect} disabled={wallet.isConnecting}>
+              <Icon name="wallet" size={17} />
               {wallet.isConnecting ? "Conectando..." : "Conectar MetaMask"}
             </Button>
 
@@ -91,7 +89,7 @@ export function WalletBar({ wallet, onToggleNav, navOpen }) {
                   aria-expanded={menuOpen}
                   aria-label="Cuentas guardadas"
                 >
-                  Cuentas ({wallet.accountOptions.length}) ▾
+                  Cuentas ({wallet.accountOptions.length}) <Icon name="chevron" size={14} />
                 </Button>
                 {menuOpen && (
                   <AccountMenu
@@ -133,9 +131,7 @@ export function WalletBar({ wallet, onToggleNav, navOpen }) {
                 <span className={`${styles.balance} tabular-nums`}>
                   {wallet.balanceEth !== null ? `${wallet.balanceEth} ETH` : "— ETH"}
                 </span>
-                <span className={styles.caret} aria-hidden="true">
-                  ▾
-                </span>
+                <Icon name="chevron" size={15} className={styles.caret} />
               </button>
 
               {menuOpen && (
@@ -149,9 +145,6 @@ export function WalletBar({ wallet, onToggleNav, navOpen }) {
               )}
             </div>
 
-            <Button size="sm" variant="ghost" onClick={handleDisconnect}>
-              Desconectar
-            </Button>
           </div>
         )}
       </div>

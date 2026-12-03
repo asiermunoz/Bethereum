@@ -8,7 +8,7 @@ Bethereum es un prototipo de apuestas deportivas con dos opciones y un pozo com�
 | --- | --- | --- |
 | [Acceso con billetera](#acceso-con-billetera) | Identificar al usuario por la dirección pública de su cuenta de MetaMask y solicitar su firma. | CU-01, CU-02 |
 | [Apuestas deportivas](#apuestas-deportivas) | Gestionar los eventos, las apuestas, los pozos y los cobros. | CU-03 a CU-09 |
-| [Trazabilidad en Ethereum](#trazabilidad-en-ethereum) | Verificar las transacciones confirmadas y sus registros en Otterscan. | CU-10 |
+| [Trazabilidad en Ethereum](#trazabilidad-en-ethereum) | Consultar las apuestas y los cobros de una billetera y verificar sus transacciones en Otterscan. | CU-10, CU-11 |
 
 El agregado **`EventoDeportivo`** pertenece al contexto de apuestas deportivas. Cada evento agrupa su estado, las dos opciones, los pozos, los importes acumulados por billetera y el estado de cada cobro. El contrato aplica las reglas de cierre, reparto y cobro por evento.
 
@@ -56,6 +56,8 @@ El usuario revisa las opciones y el pozo antes de apostar o consulta el resultad
 - [x] **RF-05** ([`SistemaApuestas.sol`](contracts/SistemaApuestas.sol), [`EventDetail.jsx`](frontend/src/features/events/EventDetail.jsx)) Mostrar el detalle de un evento con su descripción, sus dos opciones, la fecha límite, el estado y la opción ganadora cuando esté definida.
 - [x] **RF-06** ([`useEvents.js`](frontend/src/features/events/useEvents.js), [`EventDetail.jsx`](frontend/src/features/events/EventDetail.jsx)) Mostrar el pozo total y el acumulado de cada opción con los importes actualizados tras cada apuesta confirmada.
 - [x] **RF-26** ([`contract.js`](frontend/src/lib/ethereum/contract.js), [`EventDetail.jsx`](frontend/src/features/events/EventDetail.jsx), [`FrontendLib.t.js`](test/FrontendLib.t.js)) Mostrar el importe que la billetera conectada ha apostado en cada opción del evento.
+- [x] **RF-40** ([`EventMarketLive.jsx`](frontend/src/features/events/EventMarketLive.jsx), [`FrontendLib.t.js`](test/FrontendLib.t.js)) Actualizar la lista de apuestas confirmadas del encuentro con su opción, importe, billetera, fecha y enlace a la transacción.
+- [x] **RF-41** ([`EventMarketLive.jsx`](frontend/src/features/events/EventMarketLive.jsx)) Graficar el ETH acumulado por opción en cada apuesta confirmada del encuentro.
 
 ### CU-05 Apostar a una opción
 
@@ -108,6 +110,13 @@ El usuario abre el explorador local para comprobar qué operación quedó regist
 - [x] **RF-23** ([`otterscan.js`](frontend/src/lib/ethereum/otterscan.js), [`TxStatusBanner.jsx`](frontend/src/features/events/TxStatusBanner.jsx), [`App.jsx`](frontend/src/app/App.jsx)) Mostrar el hash de cada transacción confirmada como enlace a Otterscan.
 - [x] **RF-30** ([`compose.yaml`](compose.yaml), E2E Otterscan en `http://127.0.0.1:5100`) Consultar en Otterscan la dirección del contrato, el valor de la transacción y los registros emitidos.
 
+### CU-11 Consultar el historial de la billetera
+
+El usuario revisa la actividad confirmada de la cuenta activa en Ethereum local.
+
+- [x] **RF-38** ([`BetHistory.jsx`](frontend/src/features/history/BetHistory.jsx), [`FrontendLib.t.js`](test/FrontendLib.t.js)) Listar las apuestas confirmadas de la billetera activa con su encuentro, opción, importe y fecha.
+- [x] **RF-39** ([`BetHistory.jsx`](frontend/src/features/history/BetHistory.jsx), [`FrontendLib.t.js`](test/FrontendLib.t.js)) Listar los premios y reembolsos cobrados por la billetera activa.
+
 ## Escenarios de verificación
 
 | Escenario | Requisitos de referencia |
@@ -122,5 +131,7 @@ El usuario abre el explorador local para comprobar qué operación quedó regist
 | Reclamar el reembolso de un evento cancelado o de uno resuelto cuya opción ganadora no recibió apuestas. | RF-10, RF-16, RF-18, RF-21 |
 | Simular una transferencia fallida y comprobar que el cobro se puede volver a solicitar. | RF-29 |
 | Abrir en Otterscan el enlace de una transacción confirmada y verificar sus datos. | RF-22, RF-23, RF-30 |
+| Abrir Mis apuestas, consultar las pestañas de apuestas y cobros, y cambiar de cuenta para comprobar su historial. | RF-38, RF-39 |
+| Abrir el detalle de un encuentro, confirmar una apuesta y comprobar que aparece en la lista y en el gráfico sin recargar. | RF-40, RF-41 |
 
 **Fuente base** · *Sistema de Apuestas Descentralizado sobre Ethereum*, anteproyecto v2.0, secciones 5 a 7.

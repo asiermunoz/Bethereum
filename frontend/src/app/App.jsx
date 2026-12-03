@@ -1,25 +1,40 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "../components/ui/Alert";
-import { Card } from "../components/ui/Card";
+import { Sidebar } from "./Sidebar";
 import { AdminPanel } from "../features/events/AdminPanel";
 import { EventDetail } from "../features/events/EventDetail";
 import { EventList } from "../features/events/EventList";
+import { EventSearch } from "../features/events/EventSearch";
+import { BetHistory } from "../features/history/BetHistory";
 import { TxStatusBanner } from "../features/events/TxStatusBanner";
 import { useEvents } from "../features/events/useEvents";
 import { WalletBar } from "../features/wallet/WalletBar";
 import { useWallet } from "../features/wallet/useWallet";
 import { createReadContract, createReadProvider } from "../lib/ethereum/contract";
 import { getLocalRpcUrl } from "../lib/ethereum/deployment";
-import { shortenAddress, shortenHash } from "../lib/ethereum/format";
-import { getOtterscanAddressUrl, getOtterscanTxUrl } from "../lib/ethereum/otterscan";
+import { DashboardAside } from "./DashboardAside";
 import styles from "./App.module.css";
 
-export function App({ deployment }) {
-  const [view, setView] = useState("events"); // events | detail | admin
-  const [navOpen, setNavOpen] = useState(false);
-  const [arbitroAddress, setArbitroAddress] = useState(null);
+const backLabels = {
+  events: "Volver a eventos",
+  history: "Volver a mis apuestas",
+  admin: "Volver a administración",
+};
 
-  const readProvider = useMemo(() => createReadProvider(getLocalRpcUrl()), []);
+export function App({ deployment }) {
+  const [view, setView] = useState("events");
+  const [detailOrigin, setDetailOrigin] = useState("events");
+  const [navOpen, setNavOpen] = useState(false);
+  const closeNavigation = useCallback(() => setNavOpen(false), []);
+  const [listing, setListing] = useState({ filter: "all", query: "" });
+  const [arbitroAddress, setArbitroAddress] = useState(null);
+  const viewRef = useRef(null);
+  const shouldFocusView = useRef(false);
+
+  const readProvider = useMemo(
+    () => createReadProvider(getLocalRpcUrl(), deployment.chainId),
+    [deployment.chainId],
+  );
   const readContract = useMemo(
     () => createReadContract(deployment, readProvider),
     [deployment, readProvider],
@@ -62,106 +77,53 @@ export function App({ deployment }) {
     [eventsState.eventos, eventsState.selectedEventId],
   );
 
+  const isDetail = view === "detail";
+  const isEvents = view === "events";
+  const viewKey = isDetail ? `detail-${eventsState.selectedEventId}` : view;
+  const wideLayout = view === "admin" || isDetail;
+  useEffect(() => {
+    if (shouldFocusView.current) viewRef.current?.focus({ preventScroll: true });
+    shouldFocusView.current = false;
+  }, [viewKey]);
+
   const handleSelectEvent = (id) => {
+    shouldFocusView.current = true;
+    setDetailOrigin(view);
     eventsState.setSelectedEventId(id);
     setView("detail");
     setNavOpen(false);
+    window.scrollTo(0, 0);
   };
 
   const handleNavigate = (nextView) => {
+    shouldFocusView.current = nextView !== view;
     setView(nextView);
     setNavOpen(false);
+    window.scrollTo(0, 0);
   };
 
-  const contractOtterscanUrl = getOtterscanAddressUrl(deployment.address);
+  const handleSearch = query => {
+    setListing(previous => ({ query, filter: view === "events" ? previous.filter : "all" }));
+    if (view !== "events") {
+      setView("events");
+      setNavOpen(false);
+      window.scrollTo(0, 0);
+    }
+  };
 
   return (
-    <div className={styles.shell}>
-      <div className={styles.ambientGlow} aria-hidden="true" />
-
+    <div className={`${styles.shell} ${isDetail ? styles.terminalShell : ""}`}>
+      <Sidebar view={isDetail ? detailOrigin : view} isArbitro={wallet.isArbitro} address={deployment.address}
+        open={navOpen} onClose={closeNavigation} onNavigate={handleNavigate} />
       <WalletBar
         wallet={wallet}
         navOpen={navOpen}
+        search={<EventSearch query={listing.query} onChangeQuery={handleSearch} />}
         onToggleNav={() => setNavOpen((prev) => !prev)}
       />
 
-      <div className={styles.layout}>
-        <aside
-          id="main-navigation"
-          className={`${styles.sidebar} ${navOpen ? styles.sidebarOpen : ""}`}
-        >
-          <nav aria-label="Navegación principal" className={styles.navList}>
-            <button
-              type="button"
-              onClick={() => handleNavigate("events")}
-              className={`${styles.navItem} ${view === "events" || view === "detail" ? styles.navActive : ""}`}
-            >
-              Eventos
-            </button>
-
-            {wallet.isArbitro && (
-              <button
-                type="button"
-                onClick={() => handleNavigate("admin")}
-                className={`${styles.navItem} ${view === "admin" ? styles.navActive : ""}`}
-              >
-                Administración
-              </button>
-            )}
-          </nav>
-
-          <Card className={styles.contractBox}>
-            <span className={styles.contractLabel}>Smart Contract</span>
-            <code className={`${styles.contractAddr} mono`} title={deployment.address}>
-              {shortenAddress(deployment.address)}
-            </code>
-            {contractOtterscanUrl && (
-              <a
-                href={contractOtterscanUrl}
-                target="_blank"
-                rel="noreferrer"
-                className={styles.otterLink}
-              >
-                Ver contrato en Otterscan
-              </a>
-            )}
-          </Card>
-
-          {eventsState.recentTxs.length > 0 && (
-            <Card className={styles.txHistory}>
-              <span className={styles.contractLabel}>Transacciones recientes</span>
-              <ul className={styles.txList}>
-                {eventsState.recentTxs.slice(0, 5).map((tx) => (
-                  <li key={tx.hash} className={styles.txItem}>
-                    <span className={styles.txName}>{tx.label}</span>
-                    <a
-                      href={getOtterscanTxUrl(tx.hash)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={`${styles.otterLink} mono`}
-                    >
-                      {shortenHash(tx.hash)} · Otterscan
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-        </aside>
-
-        <main className={styles.main}>
-          {!wallet.hasMetaMask && (
-            <Alert tone="warning" title="MetaMask no detectado">
-              Puedes consultar los eventos y pozos en modo lectura, pero necesitas tener MetaMask habilitado (si usas otra extensión como Phantom, desactívala para este sitio) para firmar apuestas, cobros o acciones de árbitro.
-            </Alert>
-          )}
-
-          {wallet.hasMetaMask && !wallet.account && (
-            <Alert tone="info" title="Billetera desconectada">
-              Conecta tu cuenta de MetaMask en la barra superior para apostar, consultar tu saldo o reclamar premios.
-            </Alert>
-          )}
-
+      <div className={`${styles.layout} ${wideLayout ? styles.wideLayout : ""} ${isEvents ? styles.eventsLayout : ""}`}>
+        <main className={styles.main} id="main-content">
           {wallet.walletError && (
             <Alert tone="error" role="alert" title="Aviso de billetera">
               {wallet.walletError}
@@ -170,56 +132,84 @@ export function App({ deployment }) {
 
           {wallet.isWrongNetwork && (
             <Alert tone="warning" title="Red de MetaMask incorrecta">
-              Estás conectado a la red {wallet.chainId}. Cambia a Ethereum Local (Chain ID {wallet.expectedChainId}) antes de firmar cualquier operación.
+              Estás en la red {wallet.chainId}. Usa «Cambiar a red {wallet.expectedChainId}» en la barra superior para continuar.
             </Alert>
           )}
 
-          <TxStatusBanner txState={eventsState.txState} onDismiss={eventsState.clearTxState} />
-
-          {view === "events" && (
-            <EventList
-              eventos={eventsState.eventos}
-              chainTimestamp={eventsState.chainTimestamp}
-              loading={eventsState.loadingEventos}
-              error={eventsState.loadError}
-              onRefresh={eventsState.refreshEventos}
-              onSelectEvent={handleSelectEvent}
-              isArbitro={wallet.isArbitro}
-              onGoAdmin={() => handleNavigate("admin")}
-            />
-          )}
-
-          {view === "detail" && (
-            <EventDetail
-              evento={selectedEvent}
-              chainTimestamp={eventsState.chainTimestamp}
-              userEventState={eventsState.userEventState}
-              loadingUserState={eventsState.loadingUserState}
-              wallet={wallet}
-              txState={eventsState.txState}
-              isTxPending={eventsState.isTxPending}
-              onBack={() => handleNavigate("events")}
-              onBet={eventsState.apostar}
-              onCloseBetting={eventsState.cerrarApuestas}
-              onResolve={eventsState.resolverEvento}
-              onCancel={eventsState.cancelarEvento}
-              onClaim={eventsState.reclamarPremio}
-            />
-          )}
-
-          {view === "admin" && (
-            <AdminPanel
-              wallet={wallet}
-              eventos={eventsState.eventos}
-              chainTimestamp={eventsState.chainTimestamp}
-              txState={eventsState.txState}
-              isTxPending={eventsState.isTxPending}
-              onCreateEvent={eventsState.crearEvento}
-              onSelectEvent={handleSelectEvent}
-            />
-          )}
+          <div className={styles.view} key={viewKey} ref={viewRef} tabIndex={-1}>
+            {view === "events" && (
+              <EventList
+                eventos={eventsState.eventos}
+                chainTimestamp={eventsState.chainTimestamp}
+                loading={eventsState.loadingEventos}
+                refreshing={eventsState.refreshingEventos}
+                error={eventsState.loadError}
+                onRefresh={eventsState.refreshEventos}
+                onSelectEvent={handleSelectEvent}
+                isArbitro={wallet.isArbitro}
+                onGoAdmin={() => handleNavigate("admin")}
+                listing={listing}
+                onChangeListing={setListing}
+              />
+            )}
+            {view === "detail" && (
+              <EventDetail
+                evento={selectedEvent}
+                chainTimestamp={eventsState.chainTimestamp}
+                readContract={readContract}
+                readProvider={readProvider}
+                blockNumber={eventsState.blockNumber}
+                userEventState={eventsState.userEventState}
+                loadingUserState={eventsState.loadingUserState}
+                userStateError={eventsState.userStateError}
+                onRefreshUser={eventsState.refreshUserState}
+                wallet={wallet}
+                txState={eventsState.txState}
+                isTxPending={eventsState.isTxPending}
+                onBack={() => handleNavigate(detailOrigin)}
+                backLabel={backLabels[detailOrigin]}
+                onBet={eventsState.apostar}
+                onCloseBetting={eventsState.cerrarApuestas}
+                onResolve={eventsState.resolverEvento}
+                onCancel={eventsState.cancelarEvento}
+                onClaim={eventsState.reclamarPremio}
+              />
+            )}
+            {view === "admin" && (
+              <AdminPanel
+                wallet={wallet}
+                eventos={eventsState.eventos}
+                chainTimestamp={eventsState.chainTimestamp}
+                txState={eventsState.txState}
+                isTxPending={eventsState.isTxPending}
+                onCreateEvent={eventsState.crearEvento}
+                onSelectEvent={handleSelectEvent}
+              />
+            )}
+            {view === "history" && (
+              <BetHistory
+                events={eventsState.eventos}
+                readContract={readContract}
+                readProvider={readProvider}
+                blockNumber={eventsState.blockNumber}
+                wallet={wallet}
+                onSelectEvent={handleSelectEvent}
+                onGoEvents={() => handleNavigate("events")}
+              />
+            )}
+          </div>
         </main>
+        {!wideLayout && (
+          <DashboardAside
+            events={eventsState.eventos}
+            chainTimestamp={eventsState.chainTimestamp}
+            loading={eventsState.loadingEventos || Boolean(eventsState.loadError && !eventsState.eventos.length)}
+            recentTxs={eventsState.recentTxs}
+            expanded={isEvents}
+          />
+        )}
       </div>
+      <TxStatusBanner txState={eventsState.txState} onDismiss={eventsState.clearTxState} />
     </div>
   );
 }
